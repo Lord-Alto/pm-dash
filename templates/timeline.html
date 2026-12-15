@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Timeline - PMO System{% endblock %}
+{% block header %}📅 Project Development Timeline{% endblock %}
+
+{% block content %}
+<!-- Gantt Chart View -->
+<div class="gantt-container">
+    {% if gantt_data.projects %}
+    <div class="gantt-header">
+        <div class="gantt-header-left">
+            <h1 class="timeline-main-title">Vehicle Development Timeline (2026–2029)</h1>
+            <p class="gantt-subtitle">Project milestones and production phases</p>
+        </div>
+        <div class="gantt-header-right">
+            <div class="milestone-toggle-group">
+                <button class="toggle-btn active" data-view="all" onclick="setMilestoneView('all')">All Milestones</button>
+                <button class="toggle-btn" data-view="start" onclick="setMilestoneView('start')">Start Only</button>
+                <button class="toggle-btn" data-view="end" onclick="setMilestoneView('end')">End Only</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Milestone Legend - Moved to Header -->
+    <div class="milestone-legend-header">
+        <div class="legend-items-horizontal">
+            <div class="legend-pill">
+                <div class="legend-milestone-icon" style="background: #4F6BFF;">
+                    <span class="material-icons">science</span>
+                </div>
+                <div class="legend-details">
+                    <div class="legend-code">MULE</div>
+                    <div class="legend-subtitle">Mule Testing</div>
+                </div>
+            </div>
+            <div class="legend-pill">
+                <div class="legend-milestone-icon" style="background: #3B82F6;">
+                    <span class="material-icons">architecture</span>
+                </div>
+                <div class="legend-details">
+                    <div class="legend-code">DP</div>
+                    <div class="legend-subtitle">Design Prototype</div>
+                </div>
+            </div>
+            <div class="legend-pill">
+                <div class="legend-milestone-icon" style="background: #22C55E;">
+                    <span class="material-icons">factory</span>
+                </div>
+                <div class="legend-details">
+                    <div class="legend-code">PP</div>
+                    <div class="legend-subtitle">Pre-Production</div>
+                </div>
+            </div>
+            <div class="legend-pill">
+                <div class="legend-milestone-icon" style="background: #F59E0B;">
+                    <span class="material-icons">groups</span>
+                </div>
+                <div class="legend-details">
+                    <div class="legend-code">MPP</div>
+                    <div class="legend-subtitle">Mass Pre-Production</div>
+                </div>
+            </div>
+            <div class="legend-pill">
+                <div class="legend-milestone-icon" style="background: #8B5CF6;">
+                    <span class="material-icons">radio_button_checked</span>
+                </div>
+                <div class="legend-details">
+                    <div class="legend-code">PILOT</div>
+                    <div class="legend-subtitle">Pilot Production</div>
+                </div>
+            </div>
+            <div class="legend-pill">
+                <div class="legend-milestone-icon" style="background: #EF4444;">
+                    <span class="material-icons">flag</span>
+                </div>
+                <div class="legend-details">
+                    <div class="legend-code">SOP</div>
+                    <div class="legend-subtitle">Start of Production</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="gantt-scroll-wrapper">
+        <table class="gantt-table">
+            <thead>
+                <!-- Year Headers -->
+                <tr class="gantt-year-row">
+                    <th rowspan="2" class="gantt-fixed-col gantt-col-model">
+                        <div class="header-icon">📋</div>
+                        <div>MODEL</div>
+                    </th>
+                    <th rowspan="2" class="gantt-fixed-col gantt-col-info">
+                        <div class="header-icon">📊</div>
+                        <div>VEHICLE INFO</div>
+                    </th>
+                    {% for year_span in gantt_data.year_spans %}
+                    <th colspan="{{ year_span.span }}" class="gantt-year-header">{{ year_span.year }}</th>
+                    {% endfor %}
+                </tr>
+                <!-- Month Headers -->
+                <tr class="gantt-month-row">
+                    {% for month in gantt_data.months %}
+                    <th class="gantt-month-header">{{ month.month_name }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in gantt_data.projects %}
+                <tr class="gantt-project-row" style="position: relative;">
+                    {% if project.is_first_in_group %}
+                    <td class="gantt-fixed-col gantt-project-name gantt-model-merged" rowspan="{{ project.group_size }}">
+                        <div class="model-name-wrapper">
+                            <strong class="model-name">{{ project.model_group }}</strong>
+                        </div>
+                    </td>
+                    {% endif %}
+                    <td class="gantt-fixed-col gantt-project-info">
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-icon">🚗</span>
+                                <div>
+                                    <div class="info-label">Type:</div>
+                                    <div class="info-value">{{ project.vehicle_type }}</div>
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-icon">🌍</span>
+                                <div>
+                                    <div class="info-label">Dest:</div>
+                                    <div class="info-value">{{ project.destination }}</div>
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-icon">⚙️</span>
+                                <div>
+                                    <div class="info-label">Trans:</div>
+                                    <div class="info-value">{{ project.transmission }}</div>
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-icon">🔧</span>
+                                <div>
+                                    <div class="info-label">Engine:</div>
+                                    <div class="info-value">{{ project.engine }}</div>
+                                </div>
+                            </div>
+                            <div class="info-item info-status">
+                                <span class="info-icon">🟢</span>
+                                <div>
+                                    <div class="info-label">Status:</div>
+                                    <div class="status-badge status-{{ project.status|lower|replace(' ', '-') }}">
+                                        {{ project.status }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    {% for month_idx in range(gantt_data.months|length) %}
+                    <td class="gantt-cell">
+
+                        {% for i in range(project.milestones|length - 1) %}
+                            {% set current = project.milestones[i] %}
+                            {% set next = project.milestones[i + 1] %}
+
+                            {% if month_idx > current.position and month_idx < next.position %}
+                                <div class="phase-line"
+                                     style="background: {{ current.color }};">
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% for milestone in project.milestones %}
+                            {% if milestone.position == month_idx %}
+
+                            <div class="milestone-wrapper">
+
+                                <div class="gantt-milestone"
+                                     style="background: {{ milestone.color }}"
+                                     title="{{ milestone.label }} - {{ milestone.date }}">
+
+                                    {% if milestone.label == 'MULE' %}
+                                        <span class="material-icons milestone-icon">science</span>
+                                    {% elif milestone.label == 'DP' %}
+                                        <span class="material-icons milestone-icon">architecture</span>
+                                    {% elif milestone.label == 'PP' %}
+                                        <span class="material-icons milestone-icon">factory</span>
+                                    {% elif milestone.label == 'MPP' %}
+                                        <span class="material-icons milestone-icon">groups</span>
+                                    {% elif milestone.label == 'PILOT' %}
+                                        <span class="material-icons milestone-icon">radio_button_checked</span>
+                                    {% elif milestone.label == 'SOP' %}
+                                        <span class="material-icons milestone-icon">flag</span>
+                                    {% endif %}
+
+                                </div>
+
+                                <div class="milestone-label">
+                                    {{ milestone.label }}
+                                </div>
+
+                            </div>
+
+                            {% endif %}
+                        {% endfor %}
+
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+
+    {% else %}
+    <div class="alert alert-warning">
+        <h3>⚠️ No Timeline Data Available</h3>
+        <p>No milestone data found in the Excel file.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentView = 'all';
+
+function setMilestoneView(view) {
+    currentView = view;
+    
+    // Update button states
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.getAttribute('data-view') === view) {
+            btn.classList.add('active');
+        }
+    });
+    
+    // Get all milestones
+    const milestonesStart = document.querySelectorAll('.milestone-start');
+    const milestonesEnd = document.querySelectorAll('.milestone-end');
+    const milestonesPoint = document.querySelectorAll('.milestone-point');
+    const ganttBars = document.querySelectorAll('.gantt-bar');
+    
+    // Apply visibility based on view
+    switch(view) {
+        case 'all':
+            milestonesStart.forEach(m => m.style.display = 'flex');
+            milestonesEnd.forEach(m => m.style.display = 'flex');
+            milestonesPoint.forEach(m => m.style.display = 'flex');
+            ganttBars.forEach(bar => bar.style.display = 'block');
+            break;
+            
+        case 'start':
+            milestonesStart.forEach(m => m.style.display = 'flex');
+            milestonesEnd.forEach(m => m.style.display = 'none');
+            milestonesPoint.forEach(m => m.style.display = 'flex');
+            ganttBars.forEach(bar => bar.style.display = 'none');
+            break;
+            
+        case 'end':
+            milestonesStart.forEach(m => m.style.display = 'none');
+            milestonesEnd.forEach(m => m.style.display = 'flex');
+            milestonesPoint.forEach(m => m.style.display = 'none');
+            ganttBars.forEach(bar => bar.style.display = 'none');
+            break;
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    setMilestoneView('all');
+    
+    // Add smooth transition effect
+    document.querySelectorAll('.gantt-milestone').forEach(milestone => {
+        milestone.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+    });
+});
+</script>
+{% endblock %}

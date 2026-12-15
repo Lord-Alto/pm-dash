@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - PMO System{% endblock %}
+{% block header %}Project Dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.total_projects }}</div>
+        <div class="stat-label">Total Projects</div>
+    </div>
+    <div class="stat-card stat-warning">
+        <div class="stat-number">{{ stats.not_started }}</div>
+        <div class="stat-label">Not Started</div>
+    </div>
+    <div class="stat-card stat-success">
+        <div class="stat-number">{{ stats.active }}</div>
+        <div class="stat-label">Active</div>
+    </div>
+    <div class="stat-card stat-info">
+        <div class="stat-number">{{ stats.completed }}</div>
+        <div class="stat-label">Completed</div>
+    </div>
+</div>
+
+<div class="projects-section">
+    <h2>All Projects</h2>
+    <div class="projects-grid">
+        {% for project in projects %}
+        <div class="project-card">
+            <div class="project-header">
+                <h3>{{ project.name }}</h3>
+                <span class="status-badge status-{{ project.status.lower().replace(' ', '-') }}">{{ project.status }}</span>
+            </div>
+            <div class="project-details">
+                <div class="detail-row">
+                    <span class="detail-label">Vehicle Type:</span>
+                    <span class="detail-value">{{ project.vehicle_type }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Destination:</span>
+                    <span class="detail-value">{{ project.destination }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Transmission:</span>
+                    <span class="detail-value">{{ project.transmission }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Engine:</span>
+                    <span class="detail-value">{{ project.engine }}</span>
+                </div>
+            </div>
+            <div class="project-actions">
+                <a href="{{ url_for('project_detail', project_name=project.name) }}" class="btn btn-primary">View Details</a>
+                <form method="POST" action="{{ url_for('update_status') }}" style="display: inline;">
+                    <input type="hidden" name="project_name" value="{{ project.name }}">
+                    <select name="status" class="status-select" onchange="this.form.submit()">
+                        <option value="Not Started" {% if project.status == 'Not Started' %}selected{% endif %}>Not Started</option>
+                        <option value="Active" {% if project.status == 'Active' %}selected{% endif %}>Active</option>
+                        <option value="Completed" {% if project.status == 'Completed' %}selected{% endif %}>Completed</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

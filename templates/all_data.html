@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}All Excel Data - PMO System{% endblock %}
+{% block header %}All Excel Data{% endblock %}
+
+{% block content %}
+<div class="all-data-container">
+    {% if error %}
+    <div class="alert alert-danger">
+        <h3>⚠️ Error Loading Data</h3>
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+    
+    {% if all_sheets|length == 0 %}
+    <div class="alert alert-warning">
+        <h3>📋 No Data Available</h3>
+        <p>No sheets found in the Excel file. Please check:</p>
+        <ul>
+            <li>File path: <code>/Volumes/workspace/default/data/PMO_Stagewise_Master1.xlsx</code></li>
+            <li>File contains data sheets</li>
+            <li>File permissions are correct</li>
+        </ul>
+    </div>
+    {% else %}
+    <div class="sheets-summary">
+        <h2>📊 Excel Workbook Overview</h2>
+        <div class="summary-stats">
+            <div class="summary-item">
+                <span class="summary-label">Total Sheets:</span>
+                <span class="summary-value">{{ all_sheets|length }}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Total Rows:</span>
+                <span class="summary-value">{{ all_sheets|sum(attribute='row_count') }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sheet Navigation Tabs -->
+    <div class="sheet-tabs">
+        {% for sheet in all_sheets %}
+        <button class="sheet-tab" onclick="showSheet('sheet-{{ loop.index0 }}')" 
+                {% if loop.index0 == 0 %}id="default-tab"{% endif %}>
+            {{ sheet.name }}
+            <span class="sheet-badge">{{ sheet.row_count }} rows</span>
+        </button>
+        {% endfor %}
+    </div>
+
+    <!-- Sheet Content -->
+    {% for sheet in all_sheets %}
+    <div id="sheet-{{ loop.index0 }}" class="sheet-content" {% if loop.index0 != 0 %}style="display:none;"{% endif %}>
+        <div class="sheet-header">
+            <h3>{{ sheet.name }}</h3>
+            <div class="sheet-info">
+                <span class="info-badge">{{ sheet.row_count }} rows × {{ sheet.col_count }} columns</span>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <div class="table-controls">
+                <input type="text" class="search-box" placeholder="Search in this sheet..." 
+                       onkeyup="filterTable('table-{{ loop.index0 }}', this.value)">
+                <button class="btn btn-export" onclick="exportToCSV('table-{{ loop.index0 }}', '{{ sheet.name }}')">Export CSV</button>
+            </div>
+
+            <div class="table-scroll">
+                <table id="table-{{ loop.index0 }}" class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="row-number">#</th>
+                            {% for col in sheet.columns %}
+                            <th>{{ col }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in sheet.data %}
+                        <tr>
+                            <td class="row-number">{{ loop.index }}</td>
+                            {% for col in sheet.columns %}
+                            <td>{{ row[col] }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Show specific sheet tab
+function showSheet(sheetId) {
+    // Hide all sheets
+    var sheets = document.getElementsByClassName('sheet-content');
+    for (var i = 0; i < sheets.length; i++) {
+        sheets[i].style.display = 'none';
+    }
+    
+    // Remove active class from all tabs
+    var tabs = document.getElementsByClassName('sheet-tab');
+    for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.remove('active');
+    }
+    
+    // Show selected sheet
+    document.getElementById(sheetId).style.display = 'block';
+    
+    // Add active class to clicked tab
+    event.target.classList.add('active');
+}
+
+// Initialize first tab as active
+window.onload = function() {
+    var defaultTab = document.getElementById('default-tab');
+    if (defaultTab) {
+        defaultTab.classList.add('active');
+    }
+};
+
+// Filter table based on search input
+function filterTable(tableId, searchValue) {
+    var table = document.getElementById(tableId);
+    var tr = table.getElementsByTagName('tr');
+    var filter = searchValue.toLowerCase();
+    
+    // Loop through all table rows (skip header)
+    for (var i = 1; i < tr.length; i++) {
+        var row = tr[i];
+        var cells = row.getElementsByTagName('td');
+        var found = false;
+        
+        // Search through all cells in the row
+        for (var j = 0; j < cells.length; j++) {
+            var cell = cells[j];
+            if (cell) {
+                var textValue = cell.textContent || cell.innerText;
+                if (textValue.toLowerCase().indexOf(filter) > -1) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+        
+        row.style.display = found ? '' : 'none';
+    }
+}
+
+// Export table to CSV
+function exportToCSV(tableId, sheetName) {
+    var table = document.getElementById(tableId);
+    var csv = [];
+    var rows = table.querySelectorAll('tr');
+    
+    for (var i = 0; i < rows.length; i++) {
+        var row = [];
+        var cols = rows[i].querySelectorAll('td, th');
+        
+        for (var j = 1; j < cols.length; j++) { // Skip row number column
+            var text = cols[j].innerText.replace(/"/g, '""');
+            row.push('"' + text + '"');
+        }
+        
+        csv.push(row.join(','));
+    }
+    
+    // Download CSV
+    var csvContent = csv.join('\n');
+    var blob = new Blob([csvContent], { type: 'text/csv' });
+    var url = window.URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = sheetName + '.csv';
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}
